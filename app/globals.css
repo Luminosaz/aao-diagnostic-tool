@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 213 43% 14%;
+    --card: 0 0% 100%;
+    --card-foreground: 213 43% 14%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 213 43% 14%;
+    --primary: 210 51% 25%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 24% 95%;
+    --secondary-foreground: 213 43% 14%;
+    --muted: 210 24% 96%;
+    --muted-foreground: 214 16% 42%;
+    --accent: 205 50% 92%;
+    --accent-foreground: 210 51% 25%;
+    --destructive: 350 83% 53%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 27% 90%;
+    --input: 214 27% 90%;
+    --ring: 210 51% 25%;
+    --radius: 1.5rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    background-image:
+      radial-gradient(circle at top left, rgba(30, 58, 95, 0.1), transparent 28%),
+      radial-gradient(circle at top right, rgba(56, 189, 248, 0.08), transparent 22%),
+      linear-gradient(180deg, rgba(255, 255, 255, 1) 0%, rgba(247, 250, 252, 1) 100%);
+    min-height: 100vh;
+  }
+
+  ::selection {
+    background: rgba(30, 58, 95, 0.16);
+  }
+}
+
+@layer utilities {
+  .font-body {
+    font-family:
+      "Avenir Next",
+      "Nunito Sans",
+      "Segoe UI",
+      sans-serif;
+  }
+
+  .font-heading {
+    font-family:
+      "Sora",
+      "Avenir Next",
+      "Trebuchet MS",
+      sans-serif;
+  }
+}
