@@ -1,4 +1,5 @@
 import type {
+  AgentPerspective,
   DescriptionQuality,
   DiagnoseResult,
   HealthStatus,
@@ -93,12 +94,19 @@ export function diagnoseToolDefinition(tool: ToolDefinition): DiagnoseResult {
   const totalScore = Math.round(
     schemaHealth.score * 0.45 + descriptionQuality.total * 0.55,
   );
+  const agentPerspective = buildAgentPerspective(
+    tool,
+    totalScore,
+    schemaHealth,
+    descriptionQuality,
+  );
 
   return {
     toolName: tool.name,
     totalScore,
     schemaHealth,
     descriptionQuality,
+    agentPerspective,
     suggestions,
     inspectedAt: new Date().toISOString(),
   };
@@ -363,6 +371,62 @@ function rewriteDescription(
   return `${action}. ${keyInputs} Use this tool when an agent needs a predictable outcome with a narrow invocation surface. ${defaultSentence} ${boundarySentence}`;
 }
 
+function buildAgentPerspective(
+  tool: ToolDefinition,
+  totalScore: number,
+  schemaHealth: SchemaHealth,
+  descriptionQuality: DescriptionQuality,
+): AgentPerspective {
+  const description = tool.description.toLowerCase();
+  const hasExample = /\b(example|e\.g\.|for example)\b/i.test(tool.description);
+  const hasBoundarySignal = /\b(boundary|limit|required)\b/i.test(description);
+  const hasClearName = isSemanticallyClearToolName(tool.name);
+  const estimatedSelectionRate = Math.min(
+    100,
+    totalScore + (hasExample ? 5 : 0) + (hasBoundarySignal ? 5 : 0) + (hasClearName ? 5 : 0),
+  );
+  const reasons: string[] = [];
+
+  if (hasExample) {
+    reasons.push("description 给了 example，agent 更容易把它映射到具体任务。");
+  } else {
+    reasons.push("description 没有 example，agent 缺少快速对号入座的样例。");
+  }
+
+  if (hasBoundarySignal) {
+    reasons.push("description 提到了 boundary、limit 或 required，调用边界更清楚。");
+  } else {
+    reasons.push("description 没写 boundary、limit 或 required，边界感不足。");
+  }
+
+  if (hasClearName) {
+    reasons.push("toolName 语义清晰且没有明显缩写，排序阶段更容易被选中。");
+  } else {
+    reasons.push("toolName 语义不够直白或带缩写，agent 可能先尝试别的工具。");
+  }
+
+  if (schemaHealth.requiredCount > 5) {
+    reasons.push(`当前有 ${schemaHealth.requiredCount} 个必填参数，会抬高调用门槛。`);
+  }
+
+  if (descriptionQuality.coverage < 18) {
+    reasons.push("Description 覆盖度偏低，agent 很难确认前置条件和失败边界。");
+  }
+
+  let label = "Agent大概率跳过";
+  if (estimatedSelectionRate >= 80) {
+    label = "Agent会优先选择此工具";
+  } else if (estimatedSelectionRate >= 60) {
+    label = "Agent可能选择但存在犹豫";
+  }
+
+  return {
+    estimatedSelectionRate,
+    perspective: `${label}。${reasons.slice(0, 2).join("；")}`,
+    riskFactors: extractRiskFactors(schemaHealth, descriptionQuality),
+  };
+}
+
 function inferActionPhrase(name: string) {
   const [prefix, ...rest] = name.split(/[_-]/);
   const nounPhrase = (rest.length > 0 ? rest : [prefix]).map(humanizeToken).join(" ");
@@ -402,6 +466,26 @@ function humanizeToken(value: string) {
     .replace(/^./, (char) => char.toLowerCase());
 }
 
+function isSemanticallyClearToolName(name: string) {
+  const normalized = name.trim();
+  const parts = normalized
+    .split(/[_-]/)
+    .flatMap((part) => part.split(/(?=[A-Z][a-z])/))
+    .map((part) => part.trim().toLowerCase())
+    .filter(Boolean);
+
+  if (parts.length === 0) {
+    return false;
+  }
+
+  const hasShortAbbreviation = parts.some(
+    (part) =>
+      (part.length <= 2 && !["id", "ip", "ui"].includes(part)) || AMBIGUOUS_NAMES.has(part),
+  );
+
+  return !hasShortAbbreviation && parts.length >= 2;
+}
+
 function isAmbiguousParameterName(name: string) {
   const normalized = name.toLowerCase();
 
@@ -414,6 +498,26 @@ function isAmbiguousParameterName(name: string) {
   }
 
   return false;
+}
+
+function extractRiskFactors(
+  schemaHealth: SchemaHealth,
+  descriptionQuality: DescriptionQuality,
+) {
+  const rawFactors = [
+    ...schemaHealth.issues.map((issue) => issue.message),
+    ...descriptionQuality.findings.filter(
+      (finding) => !finding.includes("具备较好的 agent 可发现性"),
+    ),
+  ];
+
+  const riskFactors = Array.from(new Set(rawFactors)).slice(0, 6);
+
+  if (riskFactors.length > 0) {
+    return riskFactors;
+  }
+
+  return ["未发现明显高风险项，当前定义对 agent 较友好。"];
 }
 
 function collectProperties(schema?: JsonSchema, prefix = ""): PropertyRecord[] {

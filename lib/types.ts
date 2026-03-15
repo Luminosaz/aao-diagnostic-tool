@@ -55,24 +55,80 @@ export interface SuggestionSet {
   rewrittenDescription: string;
 }
 
+export interface AgentPerspective {
+  estimatedSelectionRate: number;
+  perspective: string;
+  riskFactors: string[];
+}
+
 export interface DiagnoseResult {
   toolName: string;
   totalScore: number;
   schemaHealth: SchemaHealth;
   descriptionQuality: DescriptionQuality;
+  agentPerspective?: AgentPerspective;
   suggestions: SuggestionSet;
   inspectedAt: string;
 }
 
-export interface MockStatsResponse {
+export interface DashboardTrendPoint {
+  label: string;
+  score: number;
+  inspectedAt: string;
+}
+
+export interface DashboardIssueStat {
+  code: string;
+  count: number;
+}
+
+export interface DashboardStats {
   analyzedTools: number;
   averageScore: number;
-  successRate: number;
-  schemaWarningRate: number;
-  topIssue: string;
-  recentScores: number[];
-  commonIssues: Array<{
-    label: string;
-    count: number;
-  }>;
+  totalDiagnoses: number;
+  recentTrend: DashboardTrendPoint[];
+  commonIssues: DashboardIssueStat[];
+}
+
+export interface TaskScenario {
+  id: string;
+  label: string;
+  description: string;
+  keywords: string[];
+}
+
+export interface CompareExample {
+  id: string;
+  label: string;
+  description: string;
+  left: ToolDefinition;
+  right: ToolDefinition;
+}
+
+export interface AgentSelectionDimension {
+  key: "match" | "complexity" | "defaults" | "clarity";
+  label: string;
+  left: number;
+  right: number;
+  detail: string;
+}
+
+export interface AgentSimulationResult {
+  selectedSide: "left" | "right" | "tie";
+  selectedToolName: string;
+  selectedProbability: number;
+  confidenceLabel: string;
+  leftScore: number;
+  rightScore: number;
+  rationale: string[];
+  dimensions: AgentSelectionDimension[];
+}
+
+export interface CompetitiveCompareResult {
+  left: DiagnoseResult;
+  right: DiagnoseResult;
+  winner: "left" | "right" | "tie";
+  scoreGap: number;
+  scenario: TaskScenario;
+  agentSimulation: AgentSimulationResult;
 }

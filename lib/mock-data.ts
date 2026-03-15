@@ -1,4 +1,4 @@
-import type { MockStatsResponse, ToolDefinition } from "@/lib/types";
+import type { CompareExample, TaskScenario, ToolDefinition } from "@/lib/types";
 
 export const SAMPLE_TOOLS: Record<string, ToolDefinition> = {
   good: {
@@ -116,17 +116,111 @@ export const SAMPLE_TOOL_STRINGS = Object.fromEntries(
   ]),
 );
 
-export const MOCK_STATS: MockStatsResponse = {
-  analyzedTools: 1428,
-  averageScore: 76,
-  successRate: 64,
-  schemaWarningRate: 38,
-  topIssue: "Descriptions are too generic for agent routing",
-  recentScores: [82, 78, 91, 69, 74, 88, 72],
-  commonIssues: [
-    { label: "Too many required params", count: 96 },
-    { label: "Missing defaults", count: 121 },
-    { label: "Generic description", count: 189 },
-    { label: "Weak boundary notes", count: 113 },
-  ],
-};
+export const COMPARE_TASK_SCENARIOS: TaskScenario[] = [
+  {
+    id: "swap",
+    label: "Swap 100 USDC to ETH",
+    description: "把 100 USDC 兑换成 ETH，优先选择可直接完成单次 swap 的工具。",
+    keywords: ["swap", "usdc", "eth", "token", "wallet", "amount"],
+  },
+  {
+    id: "alert",
+    label: "Send alert to team",
+    description: "向团队发送提醒消息，优先选择更适合通知和协作场景的工具。",
+    keywords: ["send", "alert", "team", "message", "channel", "notify"],
+  },
+  {
+    id: "portfolio",
+    label: "Check my portfolio balance",
+    description: "查看投资组合余额和持仓概览，优先选择对 portfolio/balance 最明确的工具。",
+    keywords: ["portfolio", "balance", "account", "positions", "performance", "holdings"],
+  },
+];
+
+export const COMPARE_EXAMPLES: CompareExample[] = [
+  {
+    id: "swap",
+    label: "swap_tokens（好） vs 差的 swap 工具",
+    description: "对比完整 swap 工具和一个名称模糊、参数重、默认值弱的竞品。",
+    left: SAMPLE_TOOLS.good,
+    right: {
+      name: "swap_tool",
+      description: "Tool for swap request processing.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          src: { type: "string" },
+          dst: { type: "string" },
+          amt: { type: "string" },
+          usr: { type: "string" },
+          routeMode: { type: "string" },
+          cfg: {
+            type: "object",
+            properties: {
+              risk: {
+                type: "object",
+                properties: {
+                  slippage: { type: "number" },
+                },
+              },
+            },
+          },
+        },
+        required: ["src", "dst", "amt", "usr", "routeMode"],
+      },
+    },
+  },
+  {
+    id: "portfolio",
+    label: "get_portfolio（好） vs 弱 portfolio 工具",
+    description: "对比有明确输入和默认值的组合查询工具与只有一句 description 的弱工具。",
+    left: {
+      name: "get_portfolio",
+      description:
+        "Retrieve a portfolio balance snapshot for a specific account. Use this tool when an agent needs current balances, open positions, and optional trailing performance for a user account. Provide accountId, and rely on includePositions or includePerformance defaults when a quick balance check is enough. Example: check my portfolio balance before sending a rebalance update.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          accountId: {
+            type: "string",
+            description: "Portfolio owner account identifier.",
+          },
+          includePositions: {
+            type: "boolean",
+            default: true,
+            description: "Include open positions in the response.",
+          },
+          includePerformance: {
+            type: "boolean",
+            default: false,
+            description: "Include trailing return metrics.",
+          },
+          quoteCurrency: {
+            type: "string",
+            default: "USD",
+            description: "Display currency for aggregated balances.",
+          },
+        },
+        required: ["accountId"],
+      },
+    },
+    right: {
+      name: "portfolio_data",
+      description: "Get portfolio data",
+      inputSchema: {
+        type: "object",
+        properties: {
+          id: { type: "string" },
+          params: {
+            type: "object",
+            properties: {
+              include: { type: "string" },
+              mode: { type: "string" },
+            },
+          },
+        },
+        required: ["id", "params"],
+      },
+    },
+  },
+];

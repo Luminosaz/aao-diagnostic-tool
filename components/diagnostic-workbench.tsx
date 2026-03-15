@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { appendDiagnosisHistory } from "@/lib/diagnosis-history";
 import { SAMPLE_TOOL_STRINGS } from "@/lib/mock-data";
 import type { DiagnoseResult } from "@/lib/types";
 
@@ -84,6 +85,7 @@ export function DiagnosticWorkbench() {
 
         setError(null);
         setResult(data);
+        appendDiagnosisHistory(data);
       })();
     });
   };
@@ -273,6 +275,57 @@ export function DiagnosticWorkbench() {
                   </ul>
                 </div>
               </section>
+
+              {result.agentPerspective ? (
+                <>
+                  <Separator />
+
+                  <section className="space-y-4">
+                    <div className="flex items-center justify-between gap-4">
+                      <div>
+                        <h3 className="font-heading text-xl font-semibold text-slate-950">
+                          Agent 视角模拟
+                        </h3>
+                        <p className="text-sm text-slate-500">
+                          从 agent 真实选工具时的检索、排序和犹豫成本来估计被选中概率。
+                        </p>
+                      </div>
+                      <Badge variant="secondary">Selection Simulation</Badge>
+                    </div>
+
+                    <div className="grid gap-4 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+                      <div className="rounded-[24px] border border-primary/15 bg-primary/[0.05] p-5">
+                        <p className="text-sm text-primary">estimatedSelectionRate</p>
+                        <div className="mt-3 flex items-end gap-2">
+                          <span className="font-heading text-5xl font-semibold tracking-tight text-slate-950">
+                            {result.agentPerspective.estimatedSelectionRate}
+                          </span>
+                          <span className="pb-2 text-sm text-slate-400">/ 100</span>
+                        </div>
+                      </div>
+
+                      <div className="rounded-[24px] border border-slate-200 bg-slate-50 p-5">
+                        <p className="text-sm text-slate-500">perspective</p>
+                        <p className="mt-3 text-sm leading-7 text-slate-700">
+                          {result.agentPerspective.perspective}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="rounded-[24px] border border-slate-200 bg-slate-50 p-4">
+                      <p className="mb-3 text-sm font-medium text-slate-900">riskFactors</p>
+                      <ul className="space-y-3 text-sm leading-6 text-slate-600">
+                        {result.agentPerspective.riskFactors.map((factor) => (
+                          <li key={factor} className="flex gap-3">
+                            <AlertCircle className="mt-1 h-4 w-4 shrink-0 text-amber-500" />
+                            <span>{factor}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </section>
+                </>
+              ) : null}
 
               <Separator />
 

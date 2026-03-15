@@ -12,7 +12,7 @@ export default function DashboardPage() {
           AAO 诊断概览
         </h1>
         <p className="mt-4 max-w-3xl text-base leading-8 text-slate-600">
-          这里展示 mock 统计数据，帮助你快速观察当前工具定义最常见的结构问题和 description 风险。
+          基于你的诊断历史统计分析，帮助你快速观察工具定义里最常见的结构问题和 description 风险。
         </p>
       </section>
 

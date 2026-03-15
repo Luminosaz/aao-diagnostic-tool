@@ -4,7 +4,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  { href: "/", label: "Diagnostic" },
+  { href: "/", label: "诊断" },
+  { href: "/compare", label: "Compare" },
   { href: "/benchmark", label: "Benchmark" },
   { href: "/dashboard", label: "Dashboard" },
 ];
